@@ -38,3 +38,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+.env
+.env.*
+*.pem
+*.tfstate
+*.tfstate.*
+*.tfvars
+.terraform/
+node_modules/
+.next/
