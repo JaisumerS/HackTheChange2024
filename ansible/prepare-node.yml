@@ -1,0 +1,46 @@
+---
+- name: Configure Terraform-created EmpowerNest server
+  hosts: app_nodes
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Install Docker, Kubernetes tooling, and start Minikube
+      ansible.builtin.script: ../scripts/setup-node.sh
+      register: setup_output
+      changed_when: "'SETUP_COMPLETE' in setup_output.stdout"
+
+    - name: Verify the Kubernetes node
+      ansible.builtin.command: kubectl get nodes
+      changed_when: false
+
+    - name: Create secure application configuration directory
+      ansible.builtin.file:
+        path: /etc/empowernest
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+
+    - name: Transfer application runtime environment file from Jenkins Credentials
+      ansible.builtin.copy:
+        src: "{{ lookup('env', 'RUNTIME_ENV_FILE') }}"
+        dest: /etc/empowernest/runtime.env
+        owner: root
+        group: root
+        mode: '0600'
+      no_log: true
+
+    - name: Create or update Kubernetes Secret from that private file
+      ansible.builtin.shell: |
+        set -o pipefail
+        kubectl create secret generic empowernest-env \
+          --from-env-file=/etc/empowernest/runtime.env \
+          --dry-run=client -o yaml | kubectl apply -f -
+      args:
+        executable: /bin/bash
+      no_log: true
+
+    - name: Confirm the Secret exists without printing the values
+      ansible.builtin.command: kubectl get secret empowernest-env
+      changed_when: false

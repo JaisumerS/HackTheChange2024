@@ -1,15 +1,17 @@
 ---
-- name: Deploy Full-Stack EmpowerNest to Kubernetes
-  hosts: test
+- name: Deploy EmpowerNest image to Kubernetes through Ansible
+  hosts: app_nodes
   become: true
   gather_facts: false
-
   tasks:
-    - name: Transfer and execute the Kubernetes deployment script
+    - name: Transfer and run the Kubernetes deployment script
       ansible.builtin.script: ./deploy-k8s-app.sh
+      environment:
+        IMAGE: "{{ docker_image }}"
+        PUBLIC_HOST: "{{ k8s_public_ip }}"
       register: script_output
 
-    - name: Display deployment execution logs
+    - name: Print deployment and verification output
       ansible.builtin.debug:
         msg: "{{ script_output.stdout_lines | default([]) }}"
       when: not ansible_check_mode

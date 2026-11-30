@@ -1,0 +1,53 @@
+---
+- name: Demonstrate Docker container execution before Kubernetes
+  hosts: app_nodes
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Pull the exact tested Docker image
+      ansible.builtin.command:
+        argv: [docker, pull, "{{ docker_image }}"]
+
+    - name: Clean up any prior standalone demonstration container
+      ansible.builtin.shell: docker rm -f empowernest-demo >/dev/null 2>&1 || true
+      changed_when: false
+
+    - name: Run the application in Docker on host port 81
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - -d
+          - --name
+          - empowernest-demo
+          - -p
+          - 81:80
+          - --env-file
+          - /etc/empowernest/runtime.env
+          - -e
+          - NEXTAUTH_URL=http://127.0.0.1:81
+          - "{{ docker_image }}"
+      no_log: true
+
+    - name: Verify the website responds on localhost port 81
+      ansible.builtin.uri:
+        url: http://127.0.0.1:81/
+        method: GET
+        status_code: 200
+      register: homepage
+      retries: 20
+      delay: 3
+      until: homepage.status == 200
+
+    - name: Show running container for required evidence
+      ansible.builtin.command: docker ps --filter name=empowernest-demo
+      register: docker_ps
+      changed_when: false
+
+    - name: Print Docker container evidence
+      ansible.builtin.debug:
+        var: docker_ps.stdout_lines
+
+    # Free RAM on t3.small before Minikube runs three copies.
+    - name: Stop the temporary Docker demonstration before Kubernetes
+      ansible.builtin.command: docker rm -f empowernest-demo
