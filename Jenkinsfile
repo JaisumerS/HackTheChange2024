@@ -15,6 +15,11 @@ pipeline {
   environment {
     DOCKER_REPO = 'docjaisumers/web-project'
     TF_IN_AUTOMATION = 'true'
+    AWS_REGION = "${params.AWS_REGION ?: ''}"
+    SUBNET_ID = "${params.SUBNET_ID ?: ''}"
+    KEY_PAIR = "${params.KEY_PAIR ?: ''}"
+    MASTER_PRIVATE_IP = "${params.MASTER_PRIVATE_IP ?: ''}"
+    DEMO_CIDR = "${params.DEMO_CIDR ?: ''}"
   }
   stages {
     stage('1 - GitHub Checkout') {
@@ -73,8 +78,11 @@ docker push "$APP_IMAGE"
       steps {
         sh '''#!/bin/bash
 set -euo pipefail
-for value in SUBNET_ID KEY_PAIR MASTER_PRIVATE_IP DEMO_CIDR; do
-  test -n "${!value}" || { echo "Missing parameter: $value"; exit 1; }
+for value in AWS_REGION SUBNET_ID KEY_PAIR MASTER_PRIVATE_IP DEMO_CIDR; do
+    if [ -z "${!value:-}" ]; then
+        echo "Missing parameter: $value"
+        exit 1
+    fi
 done
 # Terraform state is persistent, NOT inside the Jenkins job workspace.
 TF_DIR="$JENKINS_HOME/empowernest-terraform"
