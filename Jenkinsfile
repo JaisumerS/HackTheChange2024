@@ -6,11 +6,11 @@ pipeline {
     skipDefaultCheckout(true)
   }
   parameters {
-    string(name: 'AWS_REGION', defaultValue: 'us-west-2', description: 'Region containing ansible-master')
-    string(name: 'SUBNET_ID', defaultValue: '', description: 'Existing subnet ID in master VPC with internet access')
-    string(name: 'KEY_PAIR', defaultValue: '', description: 'AWS EC2 key-pair name (matching Jenkins app-ssh credential)')
-    string(name: 'MASTER_PRIVATE_IP', defaultValue: '', description: 'Private IPv4 address of ansible-master')
-    string(name: 'DEMO_CIDR', defaultValue: '', description: 'Your public IPv4/32 for external NodePort access')
+      string(name: 'AWS_REGION', defaultValue: 'us-west-2', description: 'Region containing ansible-master')
+      string(name: 'SUBNET_ID', defaultValue: 'subnet-07effce394474753c', description: 'Existing subnet ID in master VPC with internet access')
+      string(name: 'KEY_PAIR', defaultValue: 'empowernest-lab-key', description: 'AWS EC2 key-pair name (matching Jenkins app-ssh credential)')
+      string(name: 'MASTER_PRIVATE_IP', defaultValue: '172.31.43.14', description: 'Private IPv4 address of ansible-master')
+      string(name: 'DEMO_CIDR', defaultValue: '136.159.30.185/32', description: 'Your public IPv4/32 for external NodePort access')
   }
   environment {
     DOCKER_REPO = 'docjaisumers/web-project'
