@@ -7,6 +7,7 @@ data "aws_subnet" "existing" {
   id = var.subnet_id
 }
 
+
 # Same Canonical AMI lookup pattern as the Terraform lab, using Ubuntu 24.04 LTS.
 data "aws_ami" "ubuntu" {
   most_recent = true
@@ -19,6 +20,10 @@ data "aws_ami" "ubuntu" {
     name   = "architecture"
     values = ["x86_64"]
   }
+}
+
+data "aws_ec2_managed_prefix_list" "instance_connect" {
+  name = "com.amazonaws.${var.aws_region}.ec2-instance-connect"
 }
 
 resource "aws_security_group" "app" {
@@ -39,6 +44,20 @@ resource "aws_security_group" "app" {
     from_port   = 31691
     to_port     = 31691
     cidr_blocks = [var.demo_cidr]
+  }
+  ingress {
+    description = "Public Kubernetes Website Access"
+    protocol    = "tcp"
+    from_port   = 31691
+    to_port     = 31691
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  ingress {
+    description     = "Manual EC2 Instance Connect"
+    protocol        = "tcp"
+    from_port       = 22
+    to_port         = 22
+    prefix_list_ids = [data.aws_ec2_managed_prefix_list.instance_connect.id]
   }
   egress {
     protocol    = "-1"
